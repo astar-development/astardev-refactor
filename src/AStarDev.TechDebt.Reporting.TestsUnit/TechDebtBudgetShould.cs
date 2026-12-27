@@ -6,8 +6,9 @@ public class TechDebtBudgetShould
     [
         new TechDebtItem("App.Web", "App.Web.Page", PainPoint.Low, 10, null),
         new TechDebtItem("App.Data", "App.Data.Repository", PainPoint.Critical, 20, null),
-        new TechDebtItem("App.Data", "App.Data.Context", PainPoint.Low, 10, null)
-    ]);
+        new TechDebtItem("App.Data", "App.Data.Context", PainPoint.Low, 10, "Split by aggregate")
+    ],
+    ["App.Web", "App.Data", "App.Clean"]);
 
     [Fact]
     public void pass_when_the_total_equals_the_limit()
@@ -18,7 +19,7 @@ public class TechDebtBudgetShould
     {
         var breach = Assert.Single(new TechDebtBudget(39).Check(Report));
 
-        Assert.Equal("Total: 40h exceeds the 39h limit", breach.ToString());
+        AssertBreach("Total", 39, 40, breach);
     }
 
     [Fact]
@@ -28,7 +29,7 @@ public class TechDebtBudgetShould
 
         var breach = Assert.Single(budget.Check(Report));
 
-        Assert.Equal("Level Low: 20h exceeds the 19h limit", breach.ToString());
+        AssertBreach("Level Low", 19, 20, breach);
     }
 
     [Fact]
@@ -38,7 +39,7 @@ public class TechDebtBudgetShould
 
         var breach = Assert.Single(budget.Check(Report));
 
-        Assert.Equal("Project app.data: 30h exceeds the 29h limit", breach.ToString());
+        AssertBreach("Project app.data", 29, 30, breach);
     }
 
     [Fact]
@@ -58,6 +59,37 @@ public class TechDebtBudgetShould
     }
 
     [Fact]
+    public void list_only_the_debt_in_scope_largest_first()
+    {
+        var budget = new TechDebtBudget(40) { PerProject = { ["App.Data"] = 0 } };
+
+        var breach = Assert.Single(budget.Check(Report));
+
+        Assert.Equal(["App.Data.Repository", "App.Data.Context"], breach.Items.Select(item => item.Member));
+    }
+
+    [Fact]
+    public void reject_limits_for_projects_that_were_not_scanned()
+    {
+        var budget = new TechDebtBudget(40) { PerProject = { ["App.Dtaa"] = 10, ["App.Web"] = 10, ["App.Wbe"] = 10 } };
+
+        var exception = Assert.Throws<InvalidOperationException>(() => budget.Check(Report));
+
+        Assert.Contains("App.Dtaa, App.Wbe", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void accept_a_limit_for_a_scanned_project_without_debt()
+        => Assert.Empty(new TechDebtBudget(40) { PerProject = { ["app.clean"] = 0 } }.Check(Report));
+
+    [Fact]
     public void reject_a_negative_limit()
         => Assert.Throws<ArgumentOutOfRangeException>(() => new TechDebtBudget(-1));
+
+    private static void AssertBreach(string scope, int limitHours, int actualHours, TechDebtBreach breach)
+    {
+        Assert.Equal(scope, breach.Scope);
+        Assert.Equal(limitHours, breach.LimitHours);
+        Assert.Equal(actualHours, breach.ActualHours);
+    }
 }

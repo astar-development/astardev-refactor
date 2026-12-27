@@ -16,7 +16,8 @@ public static class TechDebtScanner
     /// <param name="assemblies">The assemblies to scan. Duplicates are scanned once.</param>
     /// <returns>The debt that was found.</returns>
     /// <exception cref="InvalidOperationException">An annotation has negative estimated hours.</exception>
-    public static TechDebtReport Scan(params Assembly[] assemblies) => new([.. assemblies.Distinct().SelectMany(ScanAssembly)]);
+    public static TechDebtReport Scan(params Assembly[] assemblies)
+        => new([.. assemblies.Distinct().SelectMany(ScanAssembly)], GetNames(assemblies));
 
     /// <summary>Scans every assembly in a directory that uses <see cref="TechDebtAttribute"/>. Subdirectories are not searched.</summary>
     /// <remarks>
@@ -27,7 +28,14 @@ public static class TechDebtScanner
     /// <returns>The debt that was found.</returns>
     /// <exception cref="InvalidOperationException">An annotation has negative estimated hours.</exception>
     public static TechDebtReport ScanDirectory(string directory)
-        => Scan([.. Directory.EnumerateFiles(directory, "*.dll").Where(IsDotNetAssembly).Select(Assembly.LoadFrom).Where(UsesTechDebt)]);
+    {
+        var assemblies = Directory.EnumerateFiles(directory, "*.dll").Where(IsDotNetAssembly).Select(Assembly.LoadFrom).ToList();
+
+        return new TechDebtReport(Scan([.. assemblies.Where(UsesTechDebt)]).Items, GetNames(assemblies));
+    }
+
+    private static IReadOnlyList<string> GetNames(IEnumerable<Assembly> assemblies)
+        => [.. assemblies.Select(assembly => assembly.GetName().Name).Distinct()];
 
     private static bool IsDotNetAssembly(string path)
     {

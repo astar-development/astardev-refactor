@@ -84,6 +84,13 @@ public class TechDebtScannerShould
     }
 
     [Fact]
+    public void record_scanned_projects_even_when_they_have_no_debt()
+    {
+        Assert.Equal([SampleProjectName], TechDebtScanner.Scan(typeof(Class1).Assembly).Projects);
+        Assert.Contains("AStarDev.TechDebt.Reporting", TechDebtScanner.ScanDirectory(AppContext.BaseDirectory).Projects);
+    }
+
+    [Fact]
     public void skip_files_in_a_directory_that_are_not_dotnet_assemblies()
     {
         var directory = Directory.CreateTempSubdirectory();
