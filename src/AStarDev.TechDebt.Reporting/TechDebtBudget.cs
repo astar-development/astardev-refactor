@@ -20,14 +20,20 @@ public sealed class TechDebtBudget
     public IDictionary<PainPoint, int> PerLevel { get; } = new Dictionary<PainPoint, int>();
 
     /// <summary>Optional limits for single projects, each across all levels. The key is the assembly name, ignoring case.</summary>
-    /// <remarks>A name that matches no scanned debt counts as zero hours, so check the spelling.</remarks>
+    /// <remarks><see cref="Check"/> rejects a name that was not scanned, because its limit could never fail.</remarks>
     public IDictionary<string, int> PerProject { get; } = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Compares a report with every limit.</summary>
     /// <param name="report">The report to check.</param>
     /// <returns>The limits that were exceeded; empty when the report is within budget.</returns>
+    /// <exception cref="InvalidOperationException"><see cref="PerProject"/> names a project that was not scanned.</exception>
     public IReadOnlyList<TechDebtBreach> Check(TechDebtReport report)
     {
+        var unknownProjects = PerProject.Keys.Except(report.Projects, StringComparer.OrdinalIgnoreCase).ToList();
+        if (unknownProjects.Count > 0)
+            throw new InvalidOperationException(
+                $"These projects have a limit but were not scanned: {string.Join(", ", unknownProjects)}. Check the assembly names, and that the test project references them.");
+
         var breaches = new List<TechDebtBreach>();
         AddIfExceeded("Total", MaxHours, _ => true);
 
@@ -40,8 +46,9 @@ public sealed class TechDebtBudget
 
         void AddIfExceeded(string scope, int limitHours, Func<TechDebtItem, bool> isInScope)
         {
-            var actualHours = report.Items.Where(isInScope).Sum(item => item.EstimatedResolutionHours);
-            if (actualHours > limitHours) breaches.Add(new TechDebtBreach(scope, limitHours, actualHours));
+            var items = report.Items.Where(isInScope).OrderByDescending(item => item.EstimatedResolutionHours).ToList();
+            var actualHours = items.Sum(item => item.EstimatedResolutionHours);
+            if (actualHours > limitHours) breaches.Add(new TechDebtBreach(scope, limitHours, actualHours, items));
         }
     }
 }

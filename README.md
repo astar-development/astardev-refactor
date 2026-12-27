@@ -43,7 +43,8 @@ public void Tech_debt_stays_within_budget()
 
 - `maxHours` covers all levels in all scanned projects.
 - `PerLevel` and `PerProject` are optional extra limits. They never relax `maxHours`.
-- `PerProject` uses assembly names. A misspelt name matches nothing, so its limit never fails.
+- `PerProject` uses assembly names. `Check` throws if a name was not scanned, so a misspelt name cannot hide.
+- A failure names the five largest items behind each breach. `TechDebtBreach.Items` has them all.
 - **Only projects that the test project references, directly or indirectly, are scanned.** Others are not in its output directory.
 
 To scan specific assemblies instead, use `TechDebtScanner.Scan(typeof(OrderRepository).Assembly)`.
