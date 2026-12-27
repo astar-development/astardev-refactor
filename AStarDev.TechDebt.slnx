@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="src/AStarDev.SampleProject/AStarDev.SampleProject.csproj" />
+  <Project Path="src/AStarDev.TechDebt.Reporting.TestsUnit/AStarDev.TechDebt.Reporting.TestsUnit.csproj" />
+  <Project Path="src/AStarDev.TechDebt.Reporting/AStarDev.TechDebt.Reporting.csproj" />
+  <Project Path="src/AStarDev.TechDebt.TestsUnit/AStarDev.TechDebt.TestsUnit.csproj" />
+  <Project Path="src/AStarDev.TechDebt/AStarDev.TechDebt.csproj" />
+</Solution>
