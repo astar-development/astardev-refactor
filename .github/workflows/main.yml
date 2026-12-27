@@ -24,10 +24,9 @@ jobs:
     name: Run tests (matrix)
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
-    continue-on-error: ${{ matrix.os == 'macos-latest' }}
     strategy:
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -62,6 +61,23 @@ jobs:
           name: testruns-${{ matrix.os }}
           path: TestResults
           retention-days: 30
+
+  test-macos:
+    name: Run tests (macOS)
+    # No job needs this one, so a shortage of macOS runners cannot block packing or coverage.
+    runs-on: macos-latest
+    timeout-minutes: 30
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: ${{ env.DOTNET_CORE_VERSION }}
+
+      - name: Run tests
+        run: dotnet test --solution ${{ env.SOLUTION_FILE }} --configuration Release
 
   sonar:
     name: SonarCloud analysis and coverage
